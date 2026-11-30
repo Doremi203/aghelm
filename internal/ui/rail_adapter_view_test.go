@@ -413,36 +413,6 @@ func TestRailTopCarriesBetweenFrames(t *testing.T) {
 	}
 }
 
-func TestHiddenStatsReturnRowsToSessions(t *testing.T) {
-	m := footModel(t)
-	m.layout.width, m.layout.height = 120, 34
-	for i := 0; i < 50; i++ {
-		name := fmt.Sprintf("session-%02d", i)
-		m.workspace.sessions = append(m.workspace.sessions, store.Session{ID: name, Name: name, Tool: "claude", Status: status.Idle})
-	}
-	m.rebuildRows()
-	const height = 25
-	visibleRows := func() int {
-		m.railLines(70, height)
-		count := 0
-		for _, line := range m.layout.displayedRail.Lines {
-			if line.HitOK && line.Hit.Kind == uirail.SessionRow {
-				count++
-			}
-		}
-		return count
-	}
-	footRows := len(m.railFootLines(70)) + 1
-	shown := visibleRows()
-	m.prefs.hideStats = true
-	if got := visibleRows(); got != shown+footRows {
-		t.Fatalf("hidden stats expose %d sessions, want %d", got, shown+footRows)
-	}
-	if len(m.activeNotices()) == 0 {
-		t.Fatal("hiding stats must retain unread notices")
-	}
-}
-
 // With the mouse off nothing on a row answers a click, so the rail paints
 // no handle and no menu button, and the name keeps their cells.
 func TestMouseOffPaintsNoHandleOrMenuButton(t *testing.T) {

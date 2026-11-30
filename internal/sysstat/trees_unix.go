@@ -3,57 +3,11 @@
 package sysstat
 
 import (
-	"fmt"
 	"os/exec"
 	"runtime"
 	"strconv"
 	"strings"
 )
-
-// parsePSTime turns a ps time/cputime field into cumulative CPU seconds.
-// Handles DD-HH:MM:SS, HH:MM:SS, and the common Darwin MM:SS.ss form
-// (minutes may exceed 59).
-func parsePSTime(s string) (float64, error) {
-	s = strings.TrimSpace(s)
-	if s == "" || s == "-" {
-		return 0, nil
-	}
-	var days float64
-	if i := strings.IndexByte(s, '-'); i >= 0 {
-		d, err := strconv.ParseFloat(s[:i], 64)
-		if err != nil {
-			return 0, err
-		}
-		days = d
-		s = s[i+1:]
-	}
-	parts := strings.Split(s, ":")
-	switch len(parts) {
-	case 1:
-		sec, err := strconv.ParseFloat(parts[0], 64)
-		if err != nil {
-			return 0, err
-		}
-		return days*86400 + sec, nil
-	case 2:
-		min, err1 := strconv.ParseFloat(parts[0], 64)
-		sec, err2 := strconv.ParseFloat(parts[1], 64)
-		if err1 != nil || err2 != nil {
-			return 0, fmt.Errorf("ps time %q", s)
-		}
-		return days*86400 + min*60 + sec, nil
-	case 3:
-		hour, err1 := strconv.ParseFloat(parts[0], 64)
-		min, err2 := strconv.ParseFloat(parts[1], 64)
-		sec, err3 := strconv.ParseFloat(parts[2], 64)
-		if err1 != nil || err2 != nil || err3 != nil {
-			return 0, fmt.Errorf("ps time %q", s)
-		}
-		return days*86400 + hour*3600 + min*60 + sec, nil
-	default:
-		return 0, fmt.Errorf("ps time %q", s)
-	}
-}
 
 func nextField(line string) (string, string) {
 	line = strings.TrimLeft(line, " ")
@@ -63,52 +17,39 @@ func nextField(line string) (string, string) {
 	return line, ""
 }
 
-// Trees reports the combined CPU and resident memory of each requested
-// process and all of its descendants, from one ps pass over the machine
-// and a second limited to the roots' own children. tmux pane pids are
-// shells whose real work happens in child processes, so a tree sum is the
-// only honest number. A zombie, a child that exited and was never reaped,
-// runs nothing and is left out.
-//
-// CPUSeconds is cumulative CPU time for interval host-share math. PCPU is
-// the raw ps %cpu sum (fallback). Callers convert to host % via
-// HostCPUFromDelta between polls, or HostCPUPercent for a one-shot sample.
+// Trees reports how many processes run under each requested root and what
+// the root runs directly, from one ps pass over the machine and a second
+// limited to the roots' own children. tmux pane pids are shells whose real
+// work happens in child processes. A zombie, a child that exited and was
+// never reaped, runs nothing and is left out.
 func Trees(rootPIDs []int) map[int]ProcStat {
 	stats := make(map[int]ProcStat, len(rootPIDs))
 	if len(rootPIDs) == 0 {
 		return stats
 	}
-	out, err := exec.Command("ps", "-axo", "pid=,ppid=,pcpu=,rss=,time=,stat=").Output()
+	out, err := exec.Command("ps", "-axo", "pid=,ppid=,stat=").Output()
 	if err != nil {
 		return stats
 	}
 
-	type proc struct {
-		pcpu    float64
-		rss     uint64
-		cpuSecs float64
-	}
-	procs := map[int]proc{}
+	procs := map[int]bool{}
 	children := map[int][]int{}
 	for _, line := range strings.Split(strings.TrimSpace(string(out)), "\n") {
 		fields := strings.Fields(line)
-		if len(fields) != 6 || strings.HasPrefix(fields[5], "Z") {
+		if len(fields) != 3 || strings.HasPrefix(fields[2], "Z") {
 			continue
 		}
 		pid, err1 := strconv.Atoi(fields[0])
 		ppid, err2 := strconv.Atoi(fields[1])
-		cpuPct, err3 := strconv.ParseFloat(fields[2], 64)
-		rssKB, err4 := strconv.ParseUint(fields[3], 10, 64)
-		cpuSecs, err5 := parsePSTime(fields[4])
-		if err1 != nil || err2 != nil || err3 != nil || err4 != nil || err5 != nil {
+		if err1 != nil || err2 != nil {
 			continue
 		}
-		procs[pid] = proc{pcpu: cpuPct, rss: rssKB * 1024, cpuSecs: cpuSecs}
+		procs[pid] = true
 		children[ppid] = append(children[ppid], pid)
 	}
 
 	for _, root := range rootPIDs {
-		if _, alive := procs[root]; !alive {
+		if !procs[root] {
 			continue
 		}
 		stat := ProcStat{OK: true}
@@ -120,15 +61,11 @@ func Trees(rootPIDs []int) map[int]ProcStat {
 			}
 			seen[pid] = true
 			stat.Procs++
-			stat.PCPU += procs[pid].pcpu
-			stat.CPUSeconds += procs[pid].cpuSecs
-			stat.RSS += procs[pid].rss
 			for _, child := range children[pid] {
 				walk(child)
 			}
 		}
 		walk(root)
-		// Leave CPUPercent 0 until the caller applies interval or fallback.
 		stats[root] = stat
 	}
 	nameChildren(stats, children)

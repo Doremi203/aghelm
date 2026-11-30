@@ -15,7 +15,7 @@ Under `internal/`:
 - `ui/help`, `ui/review`, `ui/rail`, `ui/settings`: feature packages with private models.
 - `ui/effects`: the effect contract (`Request`, `Runner[S]`, `Bind`, `Result`), the FIFO lanes and the quit drain's bookkeeping. It knows no request type and imports nothing from the module.
 - `ui/composer`, `ui/pathcomplete`: the prompt box that holds pasted images, and directory completion for a path field.
-- `ui/frame`, `ui/statusbar`, `ui/startup`, `ui/workspace`: pure painters and values for the card chrome and header, the status bar and its toast, the startup wordmark and the rail foot readings.
+- `ui/frame`, `ui/statusbar`, `ui/startup`: pure painters and values for the card chrome and header, the status bar and its toast, and the startup wordmark.
 - `ui/geometry`: the terminal box and what its chrome costs, which the body height and the pane pin read.
 - `ui/session`, `ui/terminal`: the value-only parts of the session lifecycle (editor lines, unreachable-session messages), the copy and fix a refused launch shows, and what takes over the terminal (links, child processes).
 - `ui/connections`: the SSH connections: their list and each host's last refresh, the row a selection names, the selected row's screen and the add and edit dialog. The root's `connections_adapter*.go` paints them and routes actions; see [SSH connections](ssh-connections.md).
@@ -49,7 +49,7 @@ Under `internal/`:
 - `git`: git subprocesses and filesystem discovery. `git/value`: pure scope, repo and file values.
 - `diff`: loads changed files through `git`. `diff/model`: pure diff and line models.
 - `keybind`: key names and their spellings per surface.
-- `clipboard`, `notify`, `termseq`, `systheme`, `sysstat`: clipboard, notifications, terminal escapes, OS theme, host stats.
+- `clipboard`, `notify`, `termseq`, `systheme`, `sysstat`: clipboard, notifications, terminal escapes, OS theme, the process tree under each pane.
 - `atomicfile`, `deps`, `pwsh`, `proctree`, `wsl`: small helpers for file writes, install hints, PowerShell, Windows processes, WSL detection.
 - `testenv`, `testfixture`: test helpers.
 

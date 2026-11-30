@@ -101,7 +101,6 @@ func (m *Model) viewHeaderRows() []string {
 		Left:    m.viewBanner()[0],
 		Version: uitheme.SubtleStyle().Render(" " + displayVersion(m.version)),
 		Scope:   m.headerScope(),
-		Agents:  m.headerAgents(),
 		Rollup:  []string{m.viewStatusCounts(false), m.viewStatusCounts(true)},
 		Sep:     uitheme.SubtleStyle().Render("   "),
 		Width:   m.layout.width,
@@ -134,20 +133,6 @@ func (m *Model) headerScope() string {
 		scope = uitheme.SubtleStyle().Render(" · archived")
 	}
 	return uitheme.ValueStyle().Render(fmt.Sprintf("%d", count)) + uitheme.SubtleStyle().Render(label) + scope
-}
-
-// headerAgents is the fleet's process cost as shares of this machine,
-// empty when nothing is running. RAM shows both percent and absolute size.
-func (m *Model) headerAgents() string {
-	if m.workspace.agents.count == 0 {
-		return ""
-	}
-	title := lipgloss.NewStyle().Foreground(uitheme.ColorBright()).Bold(true).Render("agents total usage:")
-	return title + " " +
-		uitheme.LabelStyle().Render("cpu ") + uitheme.ValueStyle().Render(fmt.Sprintf("%.0f%%", m.workspace.agents.cpu)) +
-		uitheme.SubtleStyle().Render(" · ") + uitheme.LabelStyle().Render("ram ") +
-		uitheme.ValueStyle().Render(fmt.Sprintf("%.0f%%", m.workspace.agents.ram)) +
-		uitheme.SubtleStyle().Render(" · ") + uitheme.ValueStyle().Render(uiframe.HumanBytes(m.workspace.agents.rss))
 }
 
 // elsewhere reports a session this manager does not speak for: its pane

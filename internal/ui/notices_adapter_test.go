@@ -10,7 +10,6 @@ import (
 	"github.com/Doremi203/aghelm/internal/execution"
 	"github.com/Doremi203/aghelm/internal/keybind"
 	"github.com/Doremi203/aghelm/internal/store"
-	"github.com/Doremi203/aghelm/internal/sysstat"
 	uieffects "github.com/Doremi203/aghelm/internal/ui/effects"
 	uinotices "github.com/Doremi203/aghelm/internal/ui/notices"
 	"github.com/Doremi203/aghelm/internal/ui/presentation"
@@ -121,17 +120,6 @@ func contains(list []string, want string) bool {
 	return false
 }
 
-func footModel(t *testing.T) *Model {
-	t.Helper()
-	m := noticeModel(noticeStore(t), "v0.2.0")
-	m.workspace.snap = sysstat.Snapshot{
-		CPUPercent: 42, CPUOK: true,
-		MemPercent: 63, MemOK: true, MemUsed: 10 << 30, MemTotal: 16 << 30,
-		DiskPercent: 71, DiskOK: true, DiskAvailable: 120 << 30,
-	}
-	return m
-}
-
 func key(s string) tea.KeyMsg {
 	switch s {
 	case "enter":
@@ -148,14 +136,14 @@ func key(s string) tea.KeyMsg {
 
 func modalModel(t *testing.T) *Model {
 	t.Helper()
-	m := footModel(t)
+	m := noticeModel(noticeStore(t), "v0.2.0")
 	m.layout.width, m.layout.height = 100, 34
 	m.openNotices("")
 	return m
 }
 
 func TestOpenNoticesFromList(t *testing.T) {
-	m := footModel(t)
+	m := noticeModel(noticeStore(t), "v0.2.0")
 	m.layout.width, m.layout.height = 100, 34
 	m.base = baseList
 	m.clearSurfaces()
@@ -352,7 +340,7 @@ func TestNoticesTinyTerminalStaysInside(t *testing.T) {
 }
 
 func TestEmptyNoticesPanelStillOpens(t *testing.T) {
-	m := footModel(t)
+	m := noticeModel(noticeStore(t), "v0.2.0")
 	m.layout.width, m.layout.height = 100, 34
 	m.base = baseList
 	m.clearSurfaces()

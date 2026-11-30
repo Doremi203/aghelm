@@ -16,74 +16,38 @@ import (
 	"github.com/charmbracelet/x/ansi"
 )
 
-func TestSettingsToggleChromeIndependently(t *testing.T) {
-	for _, tc := range []struct {
-		name       string
-		field      int
-		hideHeader bool
-		hideStats  bool
-	}{
-		{name: "header only", field: uisettings.FieldHeader, hideHeader: true},
-		{name: "stats only", field: uisettings.FieldStats, hideStats: true},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			m := buildModel(t)
-			m.openSettings()
-			if m.settingsCard().State().HideHeader || m.settingsCard().State().HideStats {
-				t.Fatal("header and stats should show by default")
-			}
-			settings := ansi.Strip(m.viewSettings())
-			for _, want := range []string{"header", "computer stats"} {
-				if !strings.Contains(settings, want) {
-					t.Fatalf("settings missing %q:\n%s", want, settings)
-				}
-			}
+func TestSettingsTogglesHeader(t *testing.T) {
+	m := buildModel(t)
+	m.openSettings()
+	if m.settingsCard().State().HideHeader {
+		t.Fatal("header should show by default")
+	}
+	for m.settingsCard().State().Field != uisettings.FieldHeader {
+		m.handleSettingsKey(tea.KeyMsg{Type: tea.KeyDown})
+	}
+	m.handleSettingsKey(tea.KeyMsg{Type: tea.KeyRight})
+	settings := ansi.Strip(m.viewSettings())
+	found := false
+	for _, line := range strings.Split(settings, "\n") {
+		if !strings.Contains(line, "header") {
+			continue
+		}
+		found = true
+		if !strings.Contains(line, "hide") {
+			t.Fatalf("header row missing %q:\n%s", "hide", line)
+		}
+	}
+	if !found {
+		t.Fatalf("settings missing header row:\n%s", settings)
+	}
+	m.handleSettingsKey(tea.KeyMsg{Type: tea.KeyEnter})
+	m.drainEffects(t)
 
-			for m.settingsCard().State().Field != tc.field {
-				m.handleSettingsKey(tea.KeyMsg{Type: tea.KeyDown})
-			}
-			m.handleSettingsKey(tea.KeyMsg{Type: tea.KeyRight})
-			settings = ansi.Strip(m.viewSettings())
-			headerValue, statsValue := "show", "show"
-			if tc.hideHeader {
-				headerValue = "hide"
-			}
-			if tc.hideStats {
-				statsValue = "hide"
-			}
-			for _, row := range []struct {
-				label string
-				value string
-			}{
-				{label: "header", value: headerValue},
-				{label: "computer stats", value: statsValue},
-			} {
-				found := false
-				for _, line := range strings.Split(settings, "\n") {
-					if !strings.Contains(line, row.label) {
-						continue
-					}
-					found = true
-					if !strings.Contains(line, row.value) {
-						t.Fatalf("%s row missing %q:\n%s", row.label, row.value, line)
-					}
-				}
-				if !found {
-					t.Fatalf("settings missing %s row:\n%s", row.label, settings)
-				}
-			}
-			m.handleSettingsKey(tea.KeyMsg{Type: tea.KeyEnter})
-			m.drainEffects(t)
-
-			if m.prefs.hideHeader != tc.hideHeader || m.prefs.hideStats != tc.hideStats {
-				t.Fatalf("model visibility = header %t stats %t, want header %t stats %t",
-					m.prefs.hideHeader, m.prefs.hideStats, tc.hideHeader, tc.hideStats)
-			}
-			if storedFlag(t, m, uisettings.HideHeaderSetting) != tc.hideHeader || storedFlag(t, m, uisettings.HideStatsSetting) != tc.hideStats {
-				t.Fatalf("reloaded visibility = header %t stats %t, want header %t stats %t",
-					storedFlag(t, m, uisettings.HideHeaderSetting), storedFlag(t, m, uisettings.HideStatsSetting), tc.hideHeader, tc.hideStats)
-			}
-		})
+	if !m.prefs.hideHeader {
+		t.Fatal("model shows the header after hiding it")
+	}
+	if !storedFlag(t, m, uisettings.HideHeaderSetting) {
+		t.Fatal("reloaded header setting is not hidden")
 	}
 }
 
@@ -199,24 +163,6 @@ func TestQuickFooterLeavesThePaneSizeAlone(t *testing.T) {
 	}
 	if body := m.listBodyHeight(); body >= resting {
 		t.Fatalf("the prompt's rows should come from the body: %d, resting %d", body, resting)
-	}
-}
-
-func TestRailFootShowsBattery(t *testing.T) {
-	m := shotModel()
-	m.workspace.snap.BatteryOK, m.workspace.snap.BatteryPercent = true, 33
-	foot := ansi.Strip(strings.Join(m.railFootLines(m.layout.width), "\n"))
-	if !strings.Contains(foot, "batt 33%") || strings.Contains(foot, "charging") {
-		t.Fatalf("foot lacks the battery reading:\n%s", foot)
-	}
-	m.workspace.snap.BatteryCharging = true
-	foot = ansi.Strip(strings.Join(m.railFootLines(m.layout.width), "\n"))
-	if !strings.Contains(foot, "batt 33% charging") {
-		t.Fatalf("foot lacks the charging suffix:\n%s", foot)
-	}
-	m.workspace.snap.BatteryOK = false
-	if foot = ansi.Strip(strings.Join(m.railFootLines(m.layout.width), "\n")); strings.Contains(foot, "batt") {
-		t.Fatalf("foot shows a battery the machine lacks:\n%s", foot)
 	}
 }
 

@@ -12,11 +12,8 @@ import (
 	execution "github.com/Doremi203/aghelm/internal/execution"
 	"github.com/Doremi203/aghelm/internal/status"
 	"github.com/Doremi203/aghelm/internal/store"
-	"github.com/Doremi203/aghelm/internal/sysstat"
 	"github.com/Doremi203/aghelm/internal/testfixture"
-	uiframe "github.com/Doremi203/aghelm/internal/ui/frame"
 	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/x/ansi"
 )
 
 // The rows are marked against the server the poll read panes from, so the
@@ -534,81 +531,5 @@ func TestPollLeavesARunningRowAlone(t *testing.T) {
 	}
 	if got.AgentSessionID != "kept-conversation" {
 		t.Fatalf("conversation id = %q, want kept-conversation", got.AgentSessionID)
-	}
-}
-
-func TestDiskBytes(t *testing.T) {
-	for _, tc := range []struct {
-		bytes uint64
-		want  string
-	}{
-		{0, "0B"},
-		{999, "999B"},
-		{1000, "1.0KB"},
-		{1_000_000, "1.0MB"},
-		{169_850_000_000, "169.8GB"},
-		{1_000_000_000_000, "1.0TB"},
-	} {
-		if got := uiframe.DiskBytes(tc.bytes); got != tc.want {
-			t.Errorf("uiframe.DiskBytes(%d) = %q, want %q", tc.bytes, got, tc.want)
-		}
-	}
-}
-
-// The foot is the machine readings alone: a notice floats over the frame
-// rather than taking a row here.
-func TestRailFootOnlyShowsComputerStats(t *testing.T) {
-	for _, width := range []int{34, 70, 120} {
-		m := footModel(t)
-		foot := strings.Join(m.railFootLines(width), "\n")
-		if !strings.Contains(ansi.Strip(foot), "cpu") || strings.Contains(ansi.Strip(foot), "messages") {
-			t.Fatalf("width=%d: stats foot contains messages or loses readings:\n%s", width, ansi.Strip(foot))
-		}
-		for _, n := range m.activeNotices() {
-			m.dismissNotice(n.ID)
-		}
-		if got := strings.Join(m.railFootLines(width), "\n"); got != foot {
-			t.Fatalf("width=%d: notices changed the stats foot", width)
-		}
-	}
-}
-
-func TestRailFootLinesFitWidth(t *testing.T) {
-	m := footModel(t)
-	m.notices.ImportError = "refused"
-	for _, width := range []int{40, 55, 70} {
-		for _, line := range m.railFootLines(width) {
-			if got := ansi.StringWidth(line); got > width {
-				t.Fatalf("width %d: line overflows at %d: %q", width, got, ansi.Strip(line))
-			}
-		}
-	}
-}
-
-func TestListCanHideStats(t *testing.T) {
-	m := footModel(t)
-	m.layout.width, m.layout.height = 120, 34
-	m.prefs.hideStats = true
-	if foot := m.railFootLines(119); len(foot) > 0 {
-		t.Fatalf("hidden stats still paint %d lines:\n%s", len(foot), ansi.Strip(strings.Join(foot, "\n")))
-	}
-	rail := m.railLines(119, m.listBodyHeight())
-	if len(rail) != m.listBodyHeight() {
-		t.Fatalf("footerless rail = %d rows, body is %d", len(rail), m.listBodyHeight())
-	}
-	for _, line := range rail {
-		if line.Rule {
-			t.Fatal("hidden stats left their separator behind")
-		}
-	}
-}
-
-func TestRailFootDiskAvailable(t *testing.T) {
-	m := &Model{workspace: workspace{snap: sysstat.Snapshot{
-		DiskOK: true, DiskPercent: 66, DiskAvailable: 167_950_000_000,
-	}}}
-	line := ansi.Strip(strings.Join(m.railFootLines(200), "\n"))
-	if !strings.Contains(line, "disk 66% 167.9GB available") {
-		t.Fatalf("disk reading = %q", line)
 	}
 }

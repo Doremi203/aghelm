@@ -25,7 +25,6 @@ type Header struct {
 	// Version follows Left and is the first piece a narrow row drops.
 	Version string
 	Scope   string
-	Agents  string
 	// Rollup is the status strip, richest first: full, compact, and absent.
 	Rollup []string
 	Sep    string
@@ -34,15 +33,12 @@ type Header struct {
 }
 
 // Row is the band as one painted line. The readings run richest first, so
-// the band drops the version, then the fleet cost, then the rollup, then
-// the scope, and keeps the scope alone before it gives up the room.
+// the band drops the version, then the rollup, then the scope, and keeps
+// the scope alone before it gives up the room.
 func (h Header) Row() string {
 	readings := make([]string, 0, len(h.Rollup)+2)
 	for _, rollup := range h.Rollup {
-		readings = append(readings, JoinHeaderPieces(h.Sep, h.Scope, rollup, h.Agents))
-	}
-	if len(h.Rollup) > 0 {
-		readings = append(readings, JoinHeaderPieces(h.Sep, h.Scope, h.Rollup[len(h.Rollup)-1]))
+		readings = append(readings, JoinHeaderPieces(h.Sep, h.Scope, rollup))
 	}
 	readings = append(readings, h.Scope, "")
 	if wide := h.Left + h.Version; h.Width-h.Gutter-ansi.StringWidth(wide)-ansi.StringWidth(readings[0]) >= 2 {

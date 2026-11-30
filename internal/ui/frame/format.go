@@ -31,15 +31,8 @@ func DisplayGroup(path string) string {
 	return path
 }
 
-func DiskBytes(b uint64) string {
-	return formatBytes(b, 1000)
-}
-
 func HumanBytes(b uint64) string {
-	return formatBytes(b, 1024)
-}
-
-func formatBytes(b, unit uint64) string {
+	const unit = 1024
 	if b < unit {
 		return fmt.Sprintf("%dB", b)
 	}

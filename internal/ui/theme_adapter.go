@@ -133,14 +133,13 @@ type preferences struct {
 	// their meta on a second line instead of alongside the name. Every
 	// rail frame reads it, so it lives here instead of the store.
 	comfortableRows bool
-	// Header and stats visibility stay cached because rendering and sizing
-	// read them every frame.
+	// Header visibility stays cached because rendering and sizing read it
+	// every frame.
 	hideHeader bool
-	hideStats  bool
 	// mouseDisabled mirrors the persisted mouse-reporting setting: true gives
 	// the list back to the terminal's own click-drag text
 	// selection. Read on every Update via syncMouseCapture. Named for its off
-	// polarity, like hideHeader/hideStats, so a bare Model{} in a test still
+	// polarity, like hideHeader, so a bare Model{} in a test still
 	// defaults to mouse reporting on.
 	mouseDisabled bool
 	// terminalBackground leaves the backdrop's cells on the terminal's own

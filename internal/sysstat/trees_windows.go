@@ -7,14 +7,10 @@ import (
 	"github.com/shirou/gopsutil/v4/process"
 )
 
-// Trees reports the combined CPU and resident memory of each requested
-// process and all of its descendants. The tree comes from one Toolhelp
-// snapshot of the machine; times and memory are read per visited process,
-// since Windows has no ps that reports them in the same pass.
-//
-// CPUSeconds is cumulative CPU time for interval host-share math. PCPU
-// stays 0: Windows keeps no lifetime %cpu figure, so the poller's interval
-// delta supplies CPU% from the second sample on.
+// Trees reports how many processes run under each requested root and what
+// the root runs directly. The tree comes from one Toolhelp snapshot of the
+// machine; each visited process is opened for its creation time, which
+// tells a live child from an orphan of an earlier holder of the pid.
 func Trees(rootPIDs []int) map[int]ProcStat {
 	stats := make(map[int]ProcStat, len(rootPIDs))
 	if len(rootPIDs) == 0 {
@@ -48,7 +44,7 @@ func Trees(rootPIDs []int) map[int]ProcStat {
 				if seen[child.PID] {
 					continue
 				}
-				childCreated, ok := sampleProcess(child.PID, created, &stat)
+				childCreated, ok := createdAfter(child.PID, created)
 				if !ok {
 					continue
 				}
@@ -59,23 +55,21 @@ func Trees(rootPIDs []int) map[int]ProcStat {
 			}
 		}
 		// An unreadable root gets no entry, as on Unix, not a partial one.
-		created, ok := sampleProcess(root, 0, &stat)
+		created, ok := createdAfter(root, 0)
 		if !ok {
 			continue
 		}
 		walk(root, created)
-		// Leave CPUPercent 0 until the caller applies interval or fallback.
 		stats[root] = stat
 	}
 	return stats
 }
 
-// sampleProcess adds one process's CPU time and working set to stat and
-// returns its creation time in milliseconds. Windows never reparents: a
-// process whose parent exited keeps naming that pid, so a child created
-// before parentCreated is an orphan of an earlier holder of the pid and
-// answers false, as does a process that cannot be opened.
-func sampleProcess(pid int, parentCreated int64, stat *ProcStat) (int64, bool) {
+// createdAfter returns a process's creation time in milliseconds. Windows
+// never reparents: a process whose parent exited keeps naming that pid, so
+// a child created before parentCreated is an orphan of an earlier holder of
+// the pid and answers false, as does a process that cannot be opened.
+func createdAfter(pid int, parentCreated int64) (int64, bool) {
 	proc, err := process.NewProcess(int32(pid))
 	if err != nil {
 		return 0, false
@@ -83,12 +77,6 @@ func sampleProcess(pid int, parentCreated int64, stat *ProcStat) (int64, bool) {
 	created, err := proc.CreateTime()
 	if err != nil || created < parentCreated {
 		return 0, false
-	}
-	if times, err := proc.Times(); err == nil {
-		stat.CPUSeconds += times.User + times.System
-	}
-	if mem, err := proc.MemoryInfo(); err == nil {
-		stat.RSS += mem.RSS
 	}
 	return created, true
 }

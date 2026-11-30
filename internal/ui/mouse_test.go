@@ -746,7 +746,6 @@ func TestMessagesLegendOpensNoticesByMouseAndKey(t *testing.T) {
 		for _, binding := range []string{"M", "alt+m"} {
 			m := buildModel(t)
 			m.layout.width, m.layout.height = width, 34
-			m.prefs.hideStats = true
 			m.services.listKeys = m.services.listKeys.With(keybind.Messages, bindingOf(t, binding))
 			x, y := messagesCell(t, m)
 			if _, ok := m.layout.keyHits.At(x, y); !ok {

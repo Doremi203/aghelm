@@ -49,7 +49,6 @@ var packaged = map[string]string{
 	"statusbar":    "the status bar adapter: the error bar the root reports into and the toast it floats",
 	"terminal":     "the terminal adapter, the link seams it hands the package and the directory read effect",
 	"theme":        "live styles, surfaces and the stored theme",
-	"workspace":    "the workspace adapter: the loaded state, the poller, the refresh pass and the rail foot readings",
 }
 
 // rootExtras are root files of packaged features that are neither adapter,
@@ -60,7 +59,7 @@ var rootExtras = map[string]bool{}
 // list is closed: a new feature starts as a package under internal/ui and
 // joins packaged, so the root holds only its adapter and effects.
 var rootOnly = map[string]string{
-	"model": "the root Model, its services and shared host methods",
+	"model": "the root Model, its services, the workspace the poller loads and shared host methods",
 }
 
 // dispatch are the root files that route rather than own a feature.

@@ -38,12 +38,6 @@ func (m Model) Render(ctx RenderContext, previous Frame) Frame {
 func (r *renderer) railLines() []Line {
 	var lines []Line
 	listHeight := r.ctx.Height
-	if len(r.ctx.Foot) > 0 {
-		listHeight -= len(r.ctx.Foot) + 1
-	}
-	if listHeight < 3 {
-		listHeight = r.ctx.Height
-	}
 	const bannerRows, listMinimum = 3, 3
 	room := func(cost int) bool { return listHeight-len(lines)-cost >= listMinimum }
 	if r.model.searching || r.model.search != "" {
@@ -77,14 +71,7 @@ func (r *renderer) railLines() []Line {
 	for len(lines) < listHeight {
 		lines = append(lines, Line{})
 	}
-	lines = lines[:listHeight]
-	if listHeight != r.ctx.Height && len(r.ctx.Foot) > 0 {
-		lines = append(lines, Line{Rule: true})
-		r.frame.FootStart = len(lines)
-		r.frame.FootLines = len(r.ctx.Foot)
-		lines = append(lines, append([]Line(nil), r.ctx.Foot...)...)
-	}
-	return lines
+	return lines[:listHeight]
 }
 
 func (r renderer) searchFieldLine() string {

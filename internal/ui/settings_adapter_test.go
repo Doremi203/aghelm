@@ -182,7 +182,7 @@ func TestSettingsShowsVersion(t *testing.T) {
 }
 
 func TestSettingsDocsRowOpensDocs(t *testing.T) {
-	m := footModel(t)
+	m := noticeModel(noticeStore(t), "v0.2.0")
 	m.services.cfg = config.Config{Tools: map[string]config.Tool{"claude": {Command: "cat"}}}
 	m.openSettings()
 
@@ -231,7 +231,7 @@ func TestSettingsDocsRowOpensDocs(t *testing.T) {
 }
 
 func TestSettingsBugReportRowOpensIssue(t *testing.T) {
-	m := footModel(t)
+	m := noticeModel(noticeStore(t), "v0.2.0")
 	m.services.cfg = config.Config{Tools: map[string]config.Tool{"claude": {Command: "cat"}}}
 	m.openSettings()
 	if !m.settingsOpen() {
@@ -268,7 +268,7 @@ func TestSettingsBugReportRowOpensIssue(t *testing.T) {
 }
 
 func TestSettingsFeatureRequestRowOpensForm(t *testing.T) {
-	m := footModel(t)
+	m := noticeModel(noticeStore(t), "v0.2.0")
 	m.services.cfg = config.Config{Tools: map[string]config.Tool{"claude": {Command: "cat"}}}
 	m.openSettings()
 
@@ -291,7 +291,7 @@ func TestSettingsFeatureRequestRowOpensForm(t *testing.T) {
 }
 
 func TestSettingsBugReportRowIsHighlighted(t *testing.T) {
-	m := footModel(t)
+	m := noticeModel(noticeStore(t), "v0.2.0")
 	m.layout.width, m.layout.height = 120, 60
 	m.services.cfg = config.Config{Tools: map[string]config.Tool{"claude": {Command: "cat"}}}
 	m.openSettings()
@@ -1716,7 +1716,6 @@ func TestOpenSettingsReadsWhatTheShellChanged(t *testing.T) {
 		uisettings.GlyphModeSetting:   "basic",
 		uisettings.ListDensitySetting: "comfortable",
 		uisettings.HideHeaderSetting:  "on",
-		uisettings.HideStatsSetting:   "on",
 		uisettings.MouseSetting:       "off",
 		uisettings.BaseFetchSetting:   "off",
 		uisettings.BackgroundSetting:  "terminal",
@@ -1750,7 +1749,7 @@ func TestOpenSettingsReadsWhatTheShellChanged(t *testing.T) {
 			t.Errorf("esc wrote %s=%q over the shell's %q", key, got, want)
 		}
 	}
-	if p := m.prefs; !p.comfortableRows || !p.hideHeader || !p.hideStats || !p.mouseDisabled || !p.baseFetchOff || !p.terminalBackground {
+	if p := m.prefs; !p.comfortableRows || !p.hideHeader || !p.mouseDisabled || !p.baseFetchOff || !p.terminalBackground {
 		t.Fatal("esc did not apply the shell's values to the running manager")
 	}
 }

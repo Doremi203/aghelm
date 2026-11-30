@@ -60,7 +60,7 @@ Sessions run inside tmux (`am_*` namespace), so they survive the manager quittin
 
 Agent sessions live on a private tmux server named `aghelm`, so they never mix with the tmux you run yourself and a `kill-server` on your own socket leaves them alone. To reach one from a plain shell, name that server: `tmux -L aghelm ls`, then `tmux -L aghelm attach -t am_<id>`.
 
-The full reference, every key, quick prompt mode, killing and reviving, diff review, groups, status detection, stats, and themes, lives in [docs/usage.md](docs/usage.md). Tell your agent what you want to review in aghelm, and your agent will set it up for you to view in the review panel. You can also tell your agent to manage sessions and terminals in aghelm. The short version:
+The full reference, every key, quick prompt mode, killing and reviving, diff review, groups, status detection, and themes, lives in [docs/usage.md](docs/usage.md). Tell your agent what you want to review in aghelm, and your agent will set it up for you to view in the review panel. You can also tell your agent to manage sessions and terminals in aghelm. The short version:
 
 | Key | Action |
 |-----|--------|

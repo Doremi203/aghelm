@@ -27,7 +27,7 @@ func TestBlockedSubscriberDoesNotBlockCancellation(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	runner := &Runner{interval: time.Millisecond, poke: make(chan struct{}, 1)}
 	var count atomic.Int32
-	results := runner.run(ctx, func() Result { n := count.Add(1); return Result{Snapshot: Snapshot{Agents: AgentStats{Count: int(n)}}} })
+	results := runner.run(ctx, func() Result { n := count.Add(1); return Result{Snapshot: Snapshot{ListedAt: time.Unix(int64(n), 0)}} })
 	deadline := time.Now().Add(time.Second)
 	for count.Load() < 4 {
 		if time.Now().After(deadline) {
@@ -53,7 +53,7 @@ func TestBlockedSubscriberDoesNotBlockCancellation(t *testing.T) {
 				return
 			}
 			received++
-			count := result.Snapshot.Agents.Count
+			count := int(result.Snapshot.ListedAt.Unix())
 			if count < 3 || count <= last {
 				t.Fatalf("result %d after cancellation: count=%d, previous %d", received, count, last)
 			}
@@ -143,7 +143,7 @@ func TestBlockedSubscriberRetainsAnErrorUntilObserved(t *testing.T) {
 		}
 	}()
 	failed := errors.New("delivery failed")
-	for _, result := range []Result{{Err: failed}, {Snapshot: Snapshot{Agents: AgentStats{Count: 2}}}, {Snapshot: Snapshot{Agents: AgentStats{Count: 3}}}} {
+	for _, result := range []Result{{Err: failed}, {Snapshot: Snapshot{ListedAt: time.Unix(2, 0)}}, {Snapshot: Snapshot{ListedAt: time.Unix(3, 0)}}} {
 		select {
 		case <-started:
 		case <-time.After(time.Second):
@@ -160,10 +160,10 @@ func TestBlockedSubscriberRetainsAnErrorUntilObserved(t *testing.T) {
 	if result := <-results; !errors.Is(result.Err, failed) {
 		t.Fatalf("unread delivery error was replaced: %+v", result)
 	}
-	steps <- Result{Snapshot: Snapshot{Agents: AgentStats{Count: 4}}}
+	steps <- Result{Snapshot: Snapshot{ListedAt: time.Unix(4, 0)}}
 	select {
 	case result := <-results:
-		if result.Err != nil || result.Snapshot.Agents.Count != 4 {
+		if result.Err != nil || result.Snapshot.ListedAt.Unix() != 4 {
 			t.Fatalf("next observation = %+v", result)
 		}
 	case <-time.After(time.Second):
