@@ -20,7 +20,6 @@ type View struct {
 	listedAt time.Time
 	sessions []SessionSummary
 	queued   map[string]int
-	agents   AgentStats
 }
 
 func ReadOnly(snapshot Snapshot) View {
@@ -28,7 +27,7 @@ func ReadOnly(snapshot Snapshot) View {
 	for _, session := range snapshot.Sessions {
 		sessions = append(sessions, SessionSummary{ID: session.ID, Name: session.Name, Tool: session.Tool, Group: session.Group, Status: session.Status, Archived: session.Archived, ParentID: session.ParentID})
 	}
-	return View{listedAt: snapshot.ListedAt, sessions: sessions, queued: maps.Clone(snapshot.QueuedMessages), agents: snapshot.Agents}
+	return View{listedAt: snapshot.ListedAt, sessions: sessions, queued: maps.Clone(snapshot.QueuedMessages)}
 }
 
 func (v View) ListedAt() time.Time { return v.listedAt }
@@ -44,5 +43,3 @@ func (v View) Sessions() iter.Seq[SessionSummary] {
 }
 
 func (v View) Queued(sessionID string) int { return v.queued[sessionID] }
-
-func (v View) Agents() AgentStats { return v.agents }

@@ -181,11 +181,6 @@ func promptPreview(prompt string) string {
 }
 
 func (m *Model) prepareRailFrame(width, height int) {
-	footText := m.railFootLines(width)
-	foot := make([]uirail.Line, len(footText))
-	for i, line := range footText {
-		foot[i].Text = line
-	}
 	rename := uirail.Rename{}
 	if s, ok := surfaceOf[*uidialogs.RenameSurface](m); ok {
 		rename.Target = uirail.Selection{Kind: uirail.SessionRow, SessionID: s.SessionID()}
@@ -215,7 +210,6 @@ func (m *Model) prepareRailFrame(width, height int) {
 		StartupPhase:    m.startup.LoadPhase,
 		CursorMarker:    uiframe.CursorMarker,
 		Rename:          rename,
-		Foot:            foot,
 	}
 	m.layout.displayedRail = m.rail.Render(ctx, m.layout.displayedRail)
 }

@@ -6,7 +6,6 @@ import (
 	"os"
 	"slices"
 
-	"github.com/Doremi203/aghelm/internal/config"
 	"github.com/Doremi203/aghelm/internal/launch"
 
 	"sync"
@@ -96,16 +95,6 @@ type Runner struct {
 	// store, which decides who speaks for sessions no socket has claimed.
 	leading bool
 	tick    int
-	// statsSampledAt is when machine gauges were last sampled. The gate is
-	// wall clock, not pass parity: RequestRefresh pokes fire extra passes,
-	// and parity would sample on nearly every poke, so the panel would
-	// repaint faster than the gauges move.
-	statsSampledAt time.Time
-	// prevTreeCPU / prevTreeAt drive interval agent CPU: cumulative
-	// CPU-seconds per pane root from the last poll, so host share uses
-	// the same "over this window" idea as the computer gauge.
-	prevTreeCPU map[int]float64
-	prevTreeAt  time.Time
 	// recaptureSeen holds the last single candidate for each launch, so a
 	// transient store update cannot bind on its first appearance.
 	recaptureSeen map[string]recaptureSighting
@@ -276,14 +265,6 @@ func (p *Runner) step(ctx context.Context) Result {
 	if captureErr != nil {
 		return Result{Err: captureErr}
 	}
-	// Machine gauges change slowly; sample them on wall-clock spacing so
-	// poke-driven passes do not advance the cadence. The stamp is this
-	// pass's start, so the poll grid lands on the spacing; the slack keeps
-	// wake jitter from deferring a due sample by a whole poll. It commits
-	// at the sample itself: a pass that fails earlier leaves the sample
-	// due, so the retry takes it instead of skipping a fresh one.
-	sampleStats := time.Since(p.statsSampledAt) >= statsSampleEvery-statsSampleSlack
-	sampledAt := time.Now()
 	socket := p.tmux.SocketPath()
 	// Delivering a queued message needs this process, so stamp a heartbeat
 	// the session tools can read to tell a sender whether anyone is home.
@@ -334,15 +315,7 @@ func (p *Runner) step(ctx context.Context) Result {
 		}
 	}
 	trees := sysstat.Trees(livePIDs)
-	ncpu := sysstat.LogicalCPUs()
-	memTotal, _ := sysstat.MemTotalBytes()
-	now := time.Now()
-	elapsed := now.Sub(p.prevTreeAt).Seconds()
-	haveDelta := !p.prevTreeAt.IsZero() && elapsed > 0.05
-	nextTreeCPU := make(map[int]float64, len(livePIDs))
 
-	var agents AgentStats
-	var cpuSecDelta float64
 	paneHashes := make(map[string]uint64, len(sessions))
 	paneLastLines := make(map[string]string, len(sessions))
 	panePrompts := make(map[string]string, len(sessions))
@@ -397,26 +370,6 @@ func (p *Runner) step(ctx context.Context) Result {
 		if pid := panes[sess.ID].PID; pid > 0 {
 			stat := trees[pid]
 			if stat.OK {
-				nextTreeCPU[pid] = stat.CPUSeconds
-				agents.Count++
-				agents.RSS += stat.RSS
-				var hostCPU float64
-				if haveDelta {
-					delta := stat.CPUSeconds - p.prevTreeCPU[pid]
-					if delta < 0 {
-						delta = 0
-					}
-					cpuSecDelta += delta
-					hostCPU = sysstat.HostCPUFromDelta(delta, elapsed, ncpu)
-				} else {
-					hostCPU = sysstat.HostCPUPercent(stat.PCPU, ncpu)
-				}
-				stat.CPUPercent = hostCPU
-				stat.RamPercent = sysstat.HostRAMPercent(stat.RSS, memTotal)
-				if !haveDelta {
-					// First sample: fleet CPU still uses pcpu sum path below.
-					agents.CPU += stat.PCPU
-				}
 				if err := p.applyRelaunchedTool(&sessions[i], stat.Children); err != nil {
 					return Result{Err: err}
 				}
@@ -567,17 +520,6 @@ func (p *Runner) step(ctx context.Context) Result {
 		}
 	}
 
-	if agents.Count > 0 {
-		if haveDelta {
-			agents.CPU = sysstat.HostCPUFromDelta(cpuSecDelta, elapsed, ncpu)
-		} else {
-			agents.CPU = sysstat.HostCPUPercent(agents.CPU, ncpu)
-		}
-		agents.RAM = sysstat.HostRAMPercent(agents.RSS, memTotal)
-	}
-	p.prevTreeCPU = nextTreeCPU
-	p.prevTreeAt = now
-
 	msg := Snapshot{
 		TmuxSocket:     socket,
 		LeadingManager: leading,
@@ -591,7 +533,6 @@ func (p *Runner) step(ctx context.Context) Result {
 		EnvProfiles:    envNames,
 		EnvKeys:        envKeys,
 		ArchivedGroups: archivedGroups,
-		Agents:         agents,
 		QueuedMessages: queued,
 		PaneLines:      paneLastLines,
 		PanePrompts:    panePrompts,
@@ -603,11 +544,6 @@ func (p *Runner) step(ctx context.Context) Result {
 		if id, ok := p.takeFocus(); ok {
 			msg.FocusID = id
 		}
-	}
-	if sampleStats {
-		p.statsSampledAt = sampledAt
-		msg.Snap = sysstat.Sample("/")
-		msg.SnapOK = true
 	}
 	return Result{Snapshot: msg}
 }
@@ -636,15 +572,6 @@ const (
 	// that is milliseconds old belongs to a paste in flight; only one this
 	// old belongs to a manager that died between the two.
 	inboxClaimGrace = 30 * time.Second
-)
-
-// statsSampleEvery is the wall-clock spacing between machine-gauge
-// samples: twice the poll interval, matching the every-other-pass cadence
-// this replaced. statsSampleSlack is the wake jitter a due sample still
-// fires within, so pass latency cannot defer it by a whole poll.
-const (
-	statsSampleEvery = 2 * config.PollInterval
-	statsSampleSlack = 250 * time.Millisecond
 )
 
 // launchPromptGrace releases pending input for a session whose prompt

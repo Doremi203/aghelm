@@ -25,7 +25,6 @@ import (
 	uieffects "github.com/Doremi203/aghelm/internal/ui/effects"
 	uilifecycle "github.com/Doremi203/aghelm/internal/ui/session/lifecycle"
 	uilaunch "github.com/Doremi203/aghelm/internal/ui/spawn/launch"
-	uiworkspace "github.com/Doremi203/aghelm/internal/ui/workspace"
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/x/ansi"
 )
@@ -796,15 +795,6 @@ func shotModel() *Model {
 		workspace: workspace{
 			sessions:   sessions,
 			groupPaths: map[string]string{"backend": "/Users/someone/dev/api"},
-			agents:     agentStats{count: 4, cpu: 12, ram: 9, rss: 1_530_000_000},
-			net:        uiworkspace.Net{Rates: true, Down: 9_400_000, Up: 2_100_000},
-			snap: sysstat.Snapshot{
-				CPUOK: true, CPUPercent: 22,
-				MemOK: true, MemPercent: 75, MemUsed: 12_100_000_000, MemTotal: 16_000_000_000,
-				SwapOK: true, SwapPercent: 43, SwapUsed: 4_500_000_000, SwapTotal: 8_000_000_000,
-				DiskOK: true, DiskPercent: 88, DiskUsed: 400_000_000_000, DiskAvailable: 100_000_000_000, DiskTotal: 500_000_000_000,
-				CPUTempOK: true, CPUTemp: 61, GPUTempOK: true, GPUTemp: 55,
-			},
 		},
 		rail: railModelFromRows(rows, 4),
 	}

@@ -92,9 +92,8 @@ func (m *Model) seamCell() string {
 	return uitheme.Paint("", 1, uitheme.PanelHex())
 }
 
-// contentLine is one row of the content column: ours to paint, a seam that
-// spans the column edge to edge, or captured output that must stay on the
-// backdrop. The Rail owns the type, since its rows also carry the tone the
+// contentLine is one row of the content column: ours to paint, or captured
+// output that must stay on the backdrop. The Rail owns the type, since its rows also carry the tone the
 // edge column beside them matches.
 type contentLine = uirail.Line
 
@@ -104,12 +103,6 @@ func paintContent(lines []contentLine, width, height int, bg string) []string {
 	for i := 0; i < height; i++ {
 		if i >= len(lines) {
 			out[i] = uitheme.Paint("", width, bg)
-			continue
-		}
-		if lines[i].Rule {
-			// Seams are drawn at the column's full width, not the inset the
-			// text uses, so they meet the frame's edges exactly.
-			out[i] = uitheme.Paint(uitheme.Hrule(width), width, bg)
 			continue
 		}
 		if lines[i].Raw {

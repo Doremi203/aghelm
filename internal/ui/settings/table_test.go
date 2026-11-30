@@ -9,7 +9,7 @@ import (
 // settings list prints the specs in this order; users and tests read it.
 var listOrder = []string{
 	DefaultToolSetting, ThemeSetting, ThemeAutoSetting, GlyphModeSetting, BackgroundSetting,
-	ListDensitySetting, HideHeaderSetting, HideStatsSetting, DiffLayoutSetting, ReviewScopeSetting,
+	ListDensitySetting, HideHeaderSetting, DiffLayoutSetting, ReviewScopeSetting,
 	QuickCloseSetting, MouseSetting, WorktreeSetting, BaseFetchSetting,
 	CoordinationSetting, NotificationsSetting, NotifyFinishedSetting, NotifyCommandSetting,
 	EditorSetting, HiddenToolsSetting,
@@ -76,7 +76,7 @@ func TestTableCoversEveryRow(t *testing.T) {
 			t.Errorf("FlagKeys names %s, which has no flag", key)
 		}
 	}
-	if FlagOn(HideStatsSetting, "on") != true || FlagOn(ThemeSetting, "nord") != false {
+	if FlagOn(HideHeaderSetting, "on") != true || FlagOn(ThemeSetting, "nord") != false {
 		t.Fatal("FlagOn does not read the table")
 	}
 }

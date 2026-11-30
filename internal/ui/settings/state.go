@@ -22,7 +22,6 @@ const (
 	ReviewScopeSetting = "review_scope"
 	ListDensitySetting = "list_density"
 	HideHeaderSetting  = "hide_header"
-	HideStatsSetting   = "hide_stats"
 	// BackgroundSetting is what fills the backdrop's cells: "terminal"
 	// leaves the terminal's own colors, anything else paints the theme's.
 	BackgroundSetting = "background"
@@ -57,7 +56,6 @@ const (
 	FieldGlyphs
 	FieldDensity
 	FieldHeader
-	FieldStats
 	FieldLayout
 	FieldReviewScope
 	FieldQuickClose
@@ -92,7 +90,6 @@ type State struct {
 	QuickCloseSend  bool
 	ComfortableRows bool
 	HideHeader      bool
-	HideStats       bool
 	MouseDisabled   bool
 	WorktreeDefault bool
 	BaseFetch       bool

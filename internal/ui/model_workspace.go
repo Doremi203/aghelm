@@ -13,9 +13,7 @@ import (
 	"github.com/Doremi203/aghelm/internal/sessioncmd"
 	"github.com/Doremi203/aghelm/internal/status"
 	"github.com/Doremi203/aghelm/internal/store"
-	"github.com/Doremi203/aghelm/internal/sysstat"
 	"github.com/Doremi203/aghelm/internal/tmux"
-	uiworkspace "github.com/Doremi203/aghelm/internal/ui/workspace"
 	tea "github.com/charmbracelet/bubbletea"
 )
 
@@ -36,8 +34,6 @@ type workspace struct {
 	envProfiles    []string
 	envKeys        map[string][]string
 	archivedGroups map[string]bool
-	snap           sysstat.Snapshot
-	agents         agentStats
 	// queuedMessages is replaced whole on every refresh rather than merged,
 	// so a delivered message's badge clears itself.
 	queuedMessages map[string]int
@@ -51,18 +47,10 @@ type workspace struct {
 	// panes is the last pass's agent pane geometry, which the poller reads
 	// off the UI loop alongside its liveness listing.
 	panes map[string]tmux.Pane
-	net   uiworkspace.Net
 	// lastListedAt is the newest listing applied; an older one still carries
 	// a notification's selection, turn ends and pane facts, but not the rows
 	// it saw.
 	lastListedAt time.Time
-}
-
-func (m *Model) railFootLines(width int) []string {
-	if m.prefs.hideStats {
-		return nil
-	}
-	return uiworkspace.FootLine(m.workspace.snap, m.workspace.net, width, m.prefs.glyphMode)
 }
 
 var postNotification = notify.Notify
@@ -87,8 +75,7 @@ func pollMessage(result execution.Result) tea.Msg {
 	}
 	s := result.Snapshot
 	return refreshMsg{sessions: s.Sessions, listedAt: s.ListedAt, groups: s.Groups, groupPaths: s.GroupPaths,
-		groupWorktrees: s.GroupWorktrees, groupBases: s.GroupBases, groupEnvs: s.GroupEnvs, envProfiles: s.EnvProfiles, envKeys: s.EnvKeys, archivedGroups: s.ArchivedGroups, snap: s.Snap, snapOK: s.SnapOK,
-		agents:         agentStats{count: s.Agents.Count, cpu: s.Agents.CPU, ram: s.Agents.RAM, rss: s.Agents.RSS},
+		groupWorktrees: s.GroupWorktrees, groupBases: s.GroupBases, groupEnvs: s.GroupEnvs, envProfiles: s.EnvProfiles, envKeys: s.EnvKeys, archivedGroups: s.ArchivedGroups,
 		queuedMessages: s.QueuedMessages, paneLines: s.PaneLines, panePrompts: s.PanePrompts, panes: s.Panes,
 		tmuxSocket: s.TmuxSocket, leadingManager: s.LeadingManager, focusID: s.FocusID, turnsEnded: s.TurnsEnded, followWarning: s.FollowWarning}
 }
@@ -115,15 +102,6 @@ func ignoreDeletedSession(err error) error {
 	return err
 }
 
-// agentStats aggregates process-tree usage across all live sessions.
-// cpu and ram are shares of this machine (0–100); rss is absolute bytes.
-type agentStats struct {
-	count int
-	cpu   float64
-	ram   float64
-	rss   uint64
-}
-
 type refreshMsg struct {
 	sessions []store.Session
 	// listedAt is when the pass read that list, which is a whole pass of
@@ -137,9 +115,6 @@ type refreshMsg struct {
 	envProfiles    []string
 	envKeys        map[string][]string
 	archivedGroups map[string]bool
-	snap           sysstat.Snapshot
-	snapOK         bool
-	agents         agentStats
 	queuedMessages map[string]int
 	paneLines      map[string]string
 	panePrompts    map[string]string
@@ -276,7 +251,6 @@ func (m *Model) routeRefreshMsg(msg tea.Msg) (tea.Model, tea.Cmd, bool) {
 		m.workspace.tmuxSocket = msg.tmuxSocket
 		m.workspace.leadingManager = msg.leadingManager
 		m.workspace.panes = msg.panes
-		m.workspace.agents = msg.agents
 		m.workspace.queuedMessages = msg.queuedMessages
 		if m.workspace.paneLines == nil {
 			m.workspace.paneLines = map[string]string{}
@@ -291,10 +265,6 @@ func (m *Model) routeRefreshMsg(msg tea.Msg) (tea.Model, tea.Cmd, bool) {
 			if prompt != "" {
 				m.workspace.panePrompts[id] = prompt
 			}
-		}
-		if msg.snapOK {
-			m.workspace.snap = msg.snap
-			m.workspace.net.Update(msg.snap.NetSent, msg.snap.NetRecv, msg.snap.NetOK, time.Now())
 		}
 		// Sessions left from a previous run carry that run's window size,
 		// which the cache knows nothing about; the geometry cache adopts their

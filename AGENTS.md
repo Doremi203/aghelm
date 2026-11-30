@@ -66,9 +66,9 @@ coverage. [REVIEW.md](REVIEW.md#tool-coverage) defines the allowed exceptions.
 - **Every platform.** A `runtime.GOOS` branch, a platform-only command, or
   a path built from one platform's layout needs its counterpart, or the
   description names the platform it skips. WSL2 is a platform of its own:
-  the binary is the Linux one, but the clipboard, notifications, and host
-  stats go through Windows interop (`internal/wsl` detects it), so a Linux
-  branch is checked there too.
+  the binary is the Linux one, but the clipboard and notifications go
+  through Windows interop (`internal/wsl` detects it), so a Linux branch is
+  checked there too.
 - **Every terminal.** The manager draws through tmux into whatever terminal
   the user runs, and over SSH that terminal is on another machine. A
   feature that talks to the terminal (clipboard, links, notifications,
@@ -212,7 +212,7 @@ else's commit. Branch from `origin/main` after a fetch, not from the local
   and composes the frame. Each feature is a child package
   (`internal/ui/<feature>`: help, review, rail, settings, spawn, quick,
   dialogs, notices, onboarding, connections, geometry, composer, pathcomplete,
-  frame, statusbar, startup, session, launchhint, terminal, workspace;
+  frame, statusbar, startup, session, launchhint, terminal;
   `presentation`, `theme` and `surface` are shared). Cards are surfaces
   on a stack over the base screen (list or Review), read
   from the top for input; there is no mode enum

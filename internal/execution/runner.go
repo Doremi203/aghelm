@@ -11,7 +11,6 @@ import (
 	"github.com/Doremi203/aghelm/internal/sessioncmd"
 	"github.com/Doremi203/aghelm/internal/status"
 	"github.com/Doremi203/aghelm/internal/store"
-	"github.com/Doremi203/aghelm/internal/sysstat"
 	"github.com/Doremi203/aghelm/internal/tmux"
 )
 
@@ -38,12 +37,6 @@ type Options struct {
 	Interval      time.Duration
 }
 
-type AgentStats struct {
-	Count    int
-	CPU, RAM float64
-	RSS      uint64
-}
-
 type Snapshot struct {
 	Sessions                   []store.Session
 	ListedAt                   time.Time
@@ -57,9 +50,6 @@ type Snapshot struct {
 	EnvProfiles            []string
 	EnvKeys                map[string][]string
 	ArchivedGroups         map[string]bool
-	Snap                   sysstat.Snapshot
-	SnapOK                 bool
-	Agents                 AgentStats
 	QueuedMessages         map[string]int
 	PaneLines, PanePrompts map[string]string
 	Panes                  map[string]tmux.Pane

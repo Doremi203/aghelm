@@ -28,24 +28,21 @@ func TestDisplayGroupNamesTheRoot(t *testing.T) {
 	}
 }
 
-func TestHumanAndDiskBytesPickTheirBase(t *testing.T) {
+func TestHumanBytes(t *testing.T) {
 	for _, tc := range []struct {
 		value uint64
 		want  string
 	}{
 		{0, "0B"},
-		{999, "999B"},
-		{1000, "1.0KB"},
-		{1_000_000, "1.0MB"},
-		{169_850_000_000, "169.8GB"},
-		{1_000_000_000_000, "1.0TB"},
+		{1023, "1023B"},
+		{1 << 10, "1.0KB"},
+		{1 << 20, "1.0MB"},
+		{3 << 29, "1.5GB"},
+		{1 << 40, "1.0TB"},
 	} {
-		if got := DiskBytes(tc.value); got != tc.want {
-			t.Errorf("DiskBytes(%d) = %q, want %q", tc.value, got, tc.want)
+		if got := HumanBytes(tc.value); got != tc.want {
+			t.Errorf("HumanBytes(%d) = %q, want %q", tc.value, got, tc.want)
 		}
-	}
-	if got := HumanBytes(1 << 20); got != "1.0MB" {
-		t.Errorf("HumanBytes(1MiB) = %q, want 1.0MB", got)
 	}
 }
 

@@ -34,7 +34,6 @@ type Rename struct {
 type Line struct {
 	Text  string
 	Tone  string
-	Rule  bool
 	Raw   bool
 	Hit   Selection
 	HitOK bool
@@ -63,21 +62,18 @@ type RenderContext struct {
 	StartupPhase    int
 	CursorMarker    string
 	Rename          Rename
-	Foot            []Line
 }
 
 // Frame is the immutable geometry and content prepared for one display.
 // The following input receives this exact value.
 type Frame struct {
-	Lines     []Line
-	Window    Range
-	Width     int
-	Handles   map[string]int
-	Menu      []string
-	MenuRect  Rect
-	FootStart int
-	FootLines int
-	visible   map[string]bool
+	Lines    []Line
+	Window   Range
+	Width    int
+	Handles  map[string]int
+	Menu     []string
+	MenuRect Rect
+	visible  map[string]bool
 }
 
 func (f Frame) Hits() []Selection {
