@@ -134,6 +134,26 @@ throwaway `HOME` on its own socket (see Capturing a TUI frame in
 [CONTRIBUTING.md](.github/CONTRIBUTING.md)), drive a real CLI in it, and read
 the frames back. A green suite is not that.
 
+Every change that touches code ends with a test build the user can run.
+Build it from the worktree into a directory named after the branch, and
+close the final message with the one command that starts it:
+
+```bash
+go build -o /tmp/aghelm-try/<branch>/aghelm .
+```
+
+```bash
+mkdir -p /tmp/aghelm-try/<branch>/sock && env -u TMUX -u AGHELM_SESSION_ID -u AGHELM_LAUNCH -u AGHELM_STATUS_FILE -u AGHELM_ENV_KEYS -u AGHELM_AGENT_PID TMUX_TMPDIR=/tmp/aghelm-try/<branch>/sock AGHELM_CONFIG_DIR=/tmp/aghelm-try/<branch>/config /tmp/aghelm-try/<branch>/aghelm
+```
+
+Write the command out with the branch filled in, as one line the user can
+paste. The build gets its own store and its own tmux server, so it never
+opens the user's `state.db` or touches the sessions of the manager they
+already run. The `env -u` list drops the variables a managed pane carries,
+since the user usually pastes the command into one. The per-branch
+directory keeps concurrent sessions from overwriting each other's build,
+and its socket path stays under the 104-character limit above.
+
 ## Invariants
 
 Rules the code depends on that no compiler checks. Each one has broken a
